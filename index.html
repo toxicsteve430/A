@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aviator Official</title>
+    <style>
+        :root { --red: #e11d48; --green: #28a745; --orange: #d97706; --bg: #000; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background: var(--bg); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; align-items: center; }
+        .logo { color: var(--red); font-weight: 900; font-style: italic; font-size: 1.4rem; }
+        .balance-pill { background: #000; border: 1px solid #333; padding: 5px 15px; border-radius: 20px; color: #2ecc71; font-weight: 700; }
+
+        /* Stage */
+        #stage { position: relative; height: 45vh; background: radial-gradient(circle, #1a1a1a 0%, #000 100%); display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        #multiplier { font-size: 5rem; font-weight: 900; z-index: 10; text-shadow: 0 0 20px #000; transition: color 0.2s; }
+
+        /* Extracted Plane */
+        #plane-wrap { position: absolute; bottom: 10%; left: 5%; z-index: 20; width: 110px; display: none; will-change: transform; }
+        .propeller { transform-origin: 92% 35%; animation: spin 0.05s linear infinite; }
+        @keyframes spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+        /* Toast Notifications */
+        #toast { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); background: var(--green); padding: 8px 25px; border-radius: 20px; font-weight: bold; display: none; z-index: 100; }
+
+        /* Loader */
+        .loader-bar { width: 100%; height: 5px; background: #222; }
+        #loader-fill { width: 0%; height: 100%; background: var(--red); }
+
+        /* Betting Area */
+        .bet-area { flex-grow: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .bet-card { background: #1b1b1b; padding: 15px; border-radius: 15px; border: 1px solid #333; display: flex; flex-direction: column; gap: 10px; }
+        .card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .input-group { background: #000; border: 1px solid #444; border-radius: 10px; padding: 12px; width: 40%; text-align: center; font-weight: 700; color: #fff; }
+        
+        .btn-main { flex-grow: 1; height: 60px; border-radius: 12px; border: none; font-size: 1.1rem; font-weight: 900; color: #fff; cursor: pointer; text-transform: uppercase; }
+        .btn-bet { background: var(--green); }
+        .btn-cashout { background: var(--orange); }
+        .btn-cashout span { display: block; font-size: 0.8rem; opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo">Aviator</div>
+        <div class="balance-pill" id="balance">5,000.00 KES</div>
+    </div>
+
+    <div id="stage">
+        <div id="toast">CASHOUT SUCCESSFUL</div>
+        <h1 id="multiplier">1.00x</h1>
+        <div id="plane-wrap">
+            <svg viewBox="0 0 120 60">
+                <path d="M5 20 L25 15 L20 40 L5 45 Z" fill="#e11d48"/>
+                <text x="8" y="34" fill="white" font-size="12" font-weight="bold" font-style="italic">X</text>
+                <path d="M20 40 L105 28 L115 32 L105 38 L20 50 Z" fill="#e11d48" stroke="white" stroke-width="0.3"/> 
+                <rect class="propeller" x="114" y="10" width="2" height="40" fill="white" opacity="0.8"/>
+                <circle cx="115" cy="30" r="2.5" fill="white"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="loader-bar"><div id="loader-fill"></div></div>
+
+    <div class="bet-area">
+        <div class="bet-card">
+            <div class="card-row">
+                <div class="input-group">10.00</div>
+                <button class="btn-main btn-bet" onclick="handleAction(this, 10)">BET</button>
+            </div>
+        </div>
+        <div class="bet-card">
+            <div class="card-row">
+                <div class="input-group">50.00</div>
+                <button class="btn-main btn-bet" onclick="handleAction(this, 50)">BET</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let m = 1.00, loop, isFlying = false, currentBalance = 5000.00;
+    let activeBets = [];
+
+    function updateBalanceDisplay() {
+        document.getElementById('balance').innerText = currentBalance.toFixed(2) + " KES";
+    }
+
+    function handleAction(btn, amt) {
+        if (btn.innerText === "BET") {
+            if (currentBalance >= amt) {
+                currentBalance -= amt;
+                updateBalanceDisplay();
+                btn.classList.replace('btn-bet', 'btn-cashout');
+                btn.innerHTML = `CASHOUT <br><span>0.00 KES</span>`;
+                activeBets.push({ btn: btn, amount: amt });
+            }
+        } else if (btn.innerText.includes("CASHOUT")) {
+            let winAmount = amt * m;
+            currentBalance += winAmount;
+            updateBalanceDisplay();
+            showToast(`WIN: ${winAmount.toFixed(2)} KES`);
+            btn.classList.replace('btn-cashout', 'btn-bet');
+            btn.innerText = "BET";
+            activeBets = activeBets.filter(b => b.btn !== btn);
+        }
+    }
+
+    function showToast(msg) {
+        let t = document.getElementById('toast');
+        t.innerText = msg; t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    function startFlight() {
+        m = 1.00; isFlying = true;
+        const plane = document.getElementById('plane-wrap');
+        const multDisplay = document.getElementById('multiplier');
+        plane.style.display = 'block';
+        plane.style.transition = 'none';
+        multDisplay.style.color = '#fff';
+
+        let crash = (Math.random() * 5 + 1.15).toFixed(2);
+
+        loop = setInterval(() => {
+            m += 0.04;
+            multDisplay.innerText = m.toFixed(2) + "x";
+            
+            activeBets.forEach(bet => {
+                bet.btn.querySelector('span').innerText = (bet.amount * m).toFixed(2) + " KES";
+            });
+
+            let px = (m-1) * 70; let py = (m-1) * 40;
+            plane.style.transform = `translate3d(${px}px, -${py}px, 0)`;
+
+            if (m >= crash) {
+                clearInterval(loop);
+                isFlying = false;
+                multDisplay.innerText = "FLEW AWAY!";
+                multDisplay.style.color = 'var(--red)';
+                
+                plane.style.transition = 'transform 0.8s ease-in';
+                plane.style.transform = `translate3d(${px + 600}px, -${py + 400}px, 0)`;
+
+                activeBets.forEach(bet => {
+                    bet.btn.classList.replace('btn-cashout', 'btn-bet');
+                    bet.btn.innerText = "BET";
+                });
+                activeBets = [];
+                setTimeout(resetRound, 2500);
+            }
+        }, 90);
+    }
+
+    function resetRound() {
+        const plane = document.getElementById('plane-wrap');
+        plane.style.display = 'none';
+        plane.style.transform = `translate3d(0,0,0)`;
+        document.getElementById('multiplier').innerText = "1.00x";
+        document.getElementById('multiplier').style.color = "#444";
+        let p = 0;
+        let t = setInterval(() => {
+            p += 2; 
+            document.getElementById('loader-fill').style.width = p + "%";
+            if(p >= 100) { clearInterval(t); document.getElementById('loader-fill').style.width = "0%"; startFlight(); }
+        }, 100);
+    }
+    resetRound();
+</script>
+</body>
+</html>
